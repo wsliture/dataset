@@ -74,6 +74,7 @@ export interface Slice extends Excerpt {
   version: number
 }
 export interface SliceRow extends Slice {
+  position: number
   datasetId: string
   side: Side
   indexed: boolean
@@ -90,7 +91,7 @@ export function publicSlice(row: Slice): Slice {
 
 export async function slicesByIds(db: Database, ids: string[], lock = false, model = '', dimension = 0) {
   const { rows } = await db.query<SliceRow>(`
-    SELECT ${sliceFields},d.dataset_id "datasetId",d.type side,
+    SELECT ${sliceFields},s.position,d.dataset_id "datasetId",d.type side,
       coalesce(s.embedding_model=$2 AND s.embedding_version=s.version AND vector_dims(s.embedding)=$3,false) indexed
     FROM slices s JOIN documents d ON d.id=s.document_id WHERE s.id=ANY($1::uuid[])
     ORDER BY s.id ${lock ? 'FOR UPDATE OF s' : ''}`, [ids, model, dimension])

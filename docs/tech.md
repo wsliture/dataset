@@ -2,7 +2,7 @@
 
 ## 1. 架构与交付边界
 
-本规格实现[产品需求](prd.md)定义的 DOCX 导入、切片编辑、多对多标注、案例发布与撤回、检索聊天页和只读检索 API。平台在 `dataset` 仓库内独立构建和部署。Phase 2 的实际接入在平台完成基线测评后另行实施。
+本规格实现[产品需求](prd.md)定义的 DOCX 导入、切片编辑、多对多标注、案例发布与撤回、检索聊天页和只读检索 API。平台在 `dataset` 仓库内独立构建和部署。Matrix Phase 2 可按项目启用其他功能测试需求的历史案例检索。
 
 | 组件 | 技术与职责 |
 | --- | --- |
@@ -62,17 +62,17 @@
 
 ## 5. API 与部署
 
-数据集 API 支持列表、新建、查看详情、编辑说明和删除。文档和案例 API 以数据集 ID 为作用域。文档 API 支持按类型上传 DOCX、查看导入结果及切片、更新切片。案例 API 支持列表筛选、详情、新建、保存草稿、发布和撤回。检索聊天页和后续 Phase 2 调用同一个只读接口。
+数据集 API 支持列表、新建、查看详情、编辑说明和删除。文档和案例 API 以数据集 ID 为作用域。文档 API 支持按类型上传 DOCX、查看导入结果及切片、更新切片。案例 API 支持列表筛选、详情、新建、保存草稿、发布和撤回。检索聊天页和Phase 2 调用同一个只读接口。
 
 | 契约 | 约定 |
 | --- | --- |
 | 请求 | `POST /api/v1/search`，JSON 字段 `query` 为去除首尾空白后非空的字符串，`limit` 为可选正整数，默认 5 |
-| 成功 | `200`，响应 `{ results: [{ datasetId, datasetName, caseId, caseTitle, matchedSourceSlices, testRequirementSlices }] }`。每个切片包含 `sliceId`、`text`、`documentId`、`documentName`、`sectionPath` 和 `sourceRef` |
+| 成功 | `200`，响应 `{ results: [{ datasetId, datasetName, caseId, caseTitle, matchedSourceSlices, testRequirementSlices }] }`。每个切片包含 `sliceId`、`text`、`documentId`、`documentName`、`sectionPath`、`sourceRef` 和从零开始的文档内 `position`。两组切片分别按文档名、文档 ID 和文档内位置排序。 |
 | 无匹配 | `200`，`results` 为空数组 |
 | 无效请求 | `400`，返回错误码及校验失败说明 |
 | 模型不可用 | `503`，返回可重试的模型服务错误。超时或不符合向量契约的响应按服务故障处理 |
 
-顶部导航进入同一标签页内的独立全局检索聊天页。会话在页面打开期间保留，删除数据集后清除其结果卡片。聊天页支持连续查询，并展示数据集、案例标题、命中源切片、对应测试需求及出处，支持打开案例详情，并区分无匹配、输入错误和服务故障。失败后保留查询文本。未来 Phase 2 查询空结果或遇到服务异常时继续现有生成流程。
+顶部导航进入同一标签页内的独立全局检索聊天页。会话在页面打开期间保留，删除数据集后清除其结果卡片。聊天页支持连续查询，并展示数据集、案例标题、命中源切片、对应测试需求及出处，支持打开案例详情，并区分无匹配、输入错误和服务故障。失败后保留查询文本。Phase 2 查询空结果或遇到服务异常时继续现有生成流程。
 
 部署提供独立的 Web、Fastify 和 PostgreSQL/pgvector 运行环境。数据库启用 `vector` 扩展并执行平台迁移，数据库和文档目录分别持久化。服务端配置 `DATABASE_URL`、文档目录、`EMBEDDING_BASE_URL`（含 `/v1`）、`EMBEDDING_MODEL`、可选 `EMBEDDING_API_KEY`、请求超时和预期向量维度。Web 通过同源 API 请求，模型凭据保留在服务端。
 
