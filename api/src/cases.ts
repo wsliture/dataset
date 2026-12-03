@@ -208,10 +208,10 @@ export async function searchCases(pool: Pool, config: Config, embed: Embed, quer
     `, [vector ? vectorLiteral(vector) : null, words.join(' '), identifiers, Math.max(limit, config.SEARCH_CANDIDATES),
       config.EMBEDDING_MODEL, config.EMBEDDING_DIMENSION, config.SEARCH_MIN_COSINE, limit, mode])
     const slices = await slicesByIds(db, [...new Set(rows.flatMap(row => [...row.matchedIds, ...row.requirementIds]))])
-    const get = (ids: string[]) => ids.map(id => {
-      const slice = slices.get(id)!
-      return { ...excerpt(slice), version: slice.version }
-    })
+    const get = (ids: string[]) => ids.map(id => slices.get(id)!)
+      .sort((a, b) => a.documentName.localeCompare(b.documentName)
+        || a.documentId.localeCompare(b.documentId) || a.position - b.position)
+      .map(slice => ({ ...excerpt(slice), version: slice.version, position: slice.position }))
     return { results: rows.map(({ matchedIds, requirementIds, ...row }) =>
       ({ ...row, matchedSourceSlices: get(matchedIds), testRequirementSlices: get(requirementIds) })) }
   }, true)

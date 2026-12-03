@@ -135,7 +135,7 @@ test('PostgreSQL API workflow, history, concurrency and model failures', { skip:
   const input = {
     title: '控制器报警', testObject: '控制器', categories: ['功能'], interfaceType: 'CAN', scenario: '复位',
     keywords: '', conditions: '', note: '', sourceSliceIds: [source.slices[0].sliceId, source.slices[4].sliceId],
-    testRequirementSliceIds: [tests.slices[0].sliceId, tests.slices[4].sliceId, tests.slices[5].sliceId],
+    testRequirementSliceIds: [tests.slices[5].sliceId, tests.slices[0].sliceId, tests.slices[4].sliceId],
   }
   await json(other + '/cases', 'POST', input, 400)
   await json(d + '/cases', 'POST', { ...input, sourceSliceIds: [source.slices[1].sliceId, source.slices[2].sliceId] }, 400)
@@ -167,7 +167,16 @@ test('PostgreSQL API workflow, history, concurrency and model failures', { skip:
     const { results } = await search(text)
     const match = results.find((result: { caseId: string }) => result.caseId === draft.id)
     assert.equal(match?.testRequirementSlices.length, 3)
-    assert.ok(match.matchedSourceSlices.every((slice: { sourceRef: string }) => slice.sourceRef))
+    assert.deepEqual(match.testRequirementSlices.map((slice: { sliceId: string }) => slice.sliceId),
+      [0, 4, 5].map(index => tests.slices[index].sliceId))
+    for (const slices of [match.matchedSourceSlices, match.testRequirementSlices]) {
+      const positions = slices.map((slice: { position: number; sourceRef: string }) => {
+        assert.ok(slice.sourceRef)
+        assert.ok(Number.isInteger(slice.position))
+        return slice.position
+      })
+      assert.deepEqual(positions, [...positions].sort((a, b) => a - b))
+    }
   }
   if (realModel) {
     const judgments = [
